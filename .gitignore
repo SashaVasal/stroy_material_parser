@@ -1,0 +1,16 @@
+# Binaries
+/bin/
+/tmp/
+*.exe
+*.out
+
+# Env
+.env
+.env.*
+
+# IDE
+.idea/
+.vscode/
+
+# Test artifacts
+coverage.out
