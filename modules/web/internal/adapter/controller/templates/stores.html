@@ -1,0 +1,21 @@
+{{define "content"}}
+<section class="stores-page">
+  <h1>Магазины</h1>
+  <ul class="stores">
+    {{range .Stores}}
+    <li>
+      <div>
+        <b>{{.Name}}</b>
+        {{if .SiteURL}}<a href="{{.SiteURL}}" target="_blank" rel="nofollow noopener">{{.SiteURL}}</a>{{end}}
+        {{if .Phone}}<span class="muted">{{.Phone}}</span>{{end}}
+      </div>
+      <div class="muted">
+        {{.ProductCount}} позиций
+        {{if .ScrapedAt}} · данные от {{.ScrapedAt.Format "02.01.2006 15:04"}}{{end}}
+        {{if not .ScrapeOK}} · <span class="badge warn">последнее обновление с ошибкой</span>{{end}}
+      </div>
+    </li>
+    {{end}}
+  </ul>
+</section>
+{{end}}

@@ -1,0 +1,39 @@
+{{define "content"}}
+<section class="hero">
+  <h1>Один поиск —<br>все строймагазины города</h1>
+  <form class="search" action="/search" method="get">
+    <input type="search" name="q" value="{{.Query}}" placeholder="саморез 3.5х35, гипсокартон кнауф, доска 50х150…"
+           autofocus autocomplete="off"
+           hx-get="/search" hx-trigger="input changed delay:300ms" hx-target="#results" hx-include="closest form">
+    <button type="submit">Найти</button>
+    <label class="opt"><input type="checkbox" name="in_stock" value="1" {{if .InStockOnly}}checked{{end}}
+           hx-get="/search" hx-target="#results" hx-include="closest form"> только в наличии</label>
+    <select name="sort" hx-get="/search" hx-target="#results" hx-include="closest form">
+      <option value="relevance" {{if eq .Sort "relevance"}}selected{{end}}>по релевантности</option>
+      <option value="price_asc" {{if eq .Sort "price_asc"}}selected{{end}}>сначала дешевле</option>
+      <option value="price_desc" {{if eq .Sort "price_desc"}}selected{{end}}>сначала дороже</option>
+    </select>
+  </form>
+  <p class="examples">Например:
+    <a href="/search?q=саморез+3.5х35">саморез 3.5х35</a>
+    <a href="/search?q=гипсокартон+12.5">гипсокартон 12.5</a>
+    <a href="/search?q=утеплитель+50мм">утеплитель 50мм</a>
+  </p>
+</section>
+
+<div id="results">{{template "results" .}}</div>
+
+{{if .Stores}}
+<section class="stores-strip">
+  <h2>Подключённые магазины</h2>
+  <ul>
+    {{range .Stores}}
+    <li>
+      <b>{{.Name}}</b>
+      <span class="muted">{{.ProductCount}} поз.{{if .ScrapedAt}} · обновлено {{.ScrapedAt.Format "02.01"}}{{end}}</span>
+    </li>
+    {{end}}
+  </ul>
+</section>
+{{end}}
+{{end}}

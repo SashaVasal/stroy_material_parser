@@ -1,28 +1,42 @@
-# stroy_material_parser
+# СтройПоиск (stroy_material_parser)
 
-Парсер данных с магазинов стройматериалов.
+Агрегатор каталогов строительных магазинов Якутска: единый поиск «что где есть и почём».
+Фронт и бэк — один Go-проект, один бинарник. Архитектура — DDD-модульный монолит,
+гексагональная структура модулей (правила — во внутреннем архитектурном гайде).
 
-Go modular monolith: DDD-модули с гексагональной архитектурой (ports & adapters).
+## Модули
 
-## Структура
+- `modules/catalog` — ядро: магазины, товары, нормализация названий, извлечение атрибутов,
+  поиск (Postgres FTS + pg_trgm). REST: `GET /api/v1/search`, `GET /api/v1/stores`.
+- `modules/scraper` — сбор каталогов: cron-адаптер, клиенты источников
+  (`mocksource` для сквозного среза, `bitrixhtml` — заготовка). scraper → catalog через порт.
+- `modules/web` — серверный HTML-фронт (`html/template` + htmx), шаблоны и статика в `embed.FS`.
+  web → catalog через узкий `ISearchPort`.
 
-```
-.
-├── application/main.go   # точка входа, вызывает cmd.Execute()
-├── cmd/                  # Cobra-команды: rest, cron-*
-├── modules/              # bounded contexts — весь бизнес-код здесь
-├── pkg/                  # общие утилиты без бизнес-логики
-└── migrations/           # SQL-миграции, схема на модуль
-```
-
-## Запуск
+## Быстрый старт
 
 ```bash
-go run ./application rest   # REST API на :8080
+cp .env.example .env
+make up                 # postgres в docker
+make migrate-up         # схема + сиды магазинов (нужен golang-migrate)
+go mod tidy
+make scrape             # мок-источник заполнит «Металл Торг» демо-товарами
+make run                # http://localhost:8080
 ```
 
-## Стек (целевой)
+Проверка среза: открыть http://localhost:8080 и поискать «саморез 3.5х35».
+API: `curl 'localhost:8080/api/v1/search?q=саморез'`.
 
-Echo v4 · Cobra · PostgreSQL (database/sql + squirrel) · zerolog · testify · mockery
+## Дальше по плану
 
-Пока каркас на stdlib — зависимости подключаются вместе с первым модулем.
+1. Юником/Планета Электро: найти JSON-эндпоинты в DevTools → клиент `ventureapi`.
+2. Металл Торг: проверить каталоги локально (у них фильтрация по UA/IP), заполнить
+   селекторы в `sourceclient/bitrixhtml`.
+3. htmx v1.9.12 уже свендорен в статику (`/static/htmx.min.js`).
+4. `make go-generate` + табличные тесты сервисов; golden-набор нормализации пополнять
+   реальными названиями с каждого нового источника.
+
+## Вежливый парсинг
+
+≤1 запроса/сек к сайту, браузерный User-Agent, уважение robots.txt; предпочитать
+sitemap.xml и YML-фиды. Параллельно договариваться с магазинами об официальных фидах.

@@ -1,25 +1,46 @@
 package cmd
 
 import (
-	"log"
-	"net/http"
+	"github.com/labstack/echo/v4"
+	echomw "github.com/labstack/echo/v4/middleware"
+	"github.com/rs/zerolog/log"
+	"github.com/spf13/cobra"
+
+	catalogfactory "github.com/SashaVasal/stroy_material_parser/modules/catalog/factory"
+	webfactory "github.com/SashaVasal/stroy_material_parser/modules/web/factory"
+	"github.com/SashaVasal/stroy_material_parser/pkg/middlewares"
 )
 
-// runREST запускает HTTP-сервер.
-// TODO: заменить на Echo v4 (github.com/labstack/echo/v4), когда добавятся зависимости.
-func runREST() {
-	mux := http.NewServeMux()
+var restCmd = &cobra.Command{
+	Use:   "rest",
+	Short: "Запустить веб-интерфейс и REST API",
+	Run: func(cmd *cobra.Command, args []string) {
+		db := openDB()
+		defer db.Close()
 
-	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte(`{"status":"ok"}`))
-	})
+		e := echo.New()
+		e.HideBanner = true
+		e.HTTPErrorHandler = middlewares.ErrorHandler
+		e.Use(echomw.Recover(), echomw.RequestID(), echomw.Gzip())
 
-	// Префикс /api/v1 — сюда модули будут регистрировать свои контроллеры.
+		catalogModule := catalogfactory.NewModule(catalogfactory.ModuleConfig{DB: db})
 
-	log.Println("starting REST server on :8080")
-	if err := http.ListenAndServe(":8080", mux); err != nil && err != http.ErrServerClosed {
-		log.Fatalf("server stopped: %v", err)
-	}
+		// web -> catalog: the service satisfies the narrow ISearchPort.
+		webModule := webfactory.NewModule(webfactory.ModuleConfig{
+			SearchPort: catalogModule.Service,
+		})
+
+		api := e.Group("/api/v1")
+		catalogModule.RegisterHTTPHandlers(api)
+		webModule.RegisterHTTPHandlers(e)
+
+		log.Info().Str("addr", cfg.HTTPAddr).Msg("listening")
+		if err := e.Start(cfg.HTTPAddr); err != nil {
+			log.Fatal().Err(err).Msg("server stopped")
+		}
+	},
+}
+
+func init() {
+	rootCmd.AddCommand(restCmd)
 }

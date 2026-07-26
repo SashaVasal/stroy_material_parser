@@ -1,0 +1,1 @@
+DROP SCHEMA IF EXISTS catalog_module CASCADE;

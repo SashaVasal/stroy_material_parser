@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>СтройПоиск · где купить стройматериалы в Якутске</title>
+  <meta name="description" content="Единый поиск по каталогам строительных магазинов Якутска: цены, наличие, ссылки на магазины.">
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="/static/htmx.min.js" defer></script>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="/">Строй<span>Поиск</span> <em>Якутск</em></a>
+  <nav><a href="/stores">Магазины</a></nav>
+</header>
+
+<main>
+  {{template "content" .}}
+</main>
+
+<footer class="site-footer">
+  <p>Данные обновляются раз в сутки и могут отличаться от фактических. Цены и наличие уточняйте в магазине.</p>
+</footer>
+</body>
+</html>

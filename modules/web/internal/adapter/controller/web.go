@@ -1,0 +1,164 @@
+// Package controller is the HTML inbound adapter of the web module.
+// Handlers only bind view params -> call the search port -> render templates.
+package controller
+
+import (
+	"embed"
+	"fmt"
+	"html/template"
+	"io/fs"
+	"net/http"
+	"strings"
+
+	"github.com/labstack/echo/v4"
+
+	"github.com/SashaVasal/stroy_material_parser/modules/catalog"
+	"github.com/SashaVasal/stroy_material_parser/modules/web/internal/ports"
+)
+
+//go:embed templates/* static/*
+var assets embed.FS
+
+type webController struct {
+	search ports.ISearchPort
+	pages  map[string]*template.Template
+	frag   *template.Template
+}
+
+func NewWebController(e *echo.Echo, search ports.ISearchPort) *webController {
+	funcs := template.FuncMap{
+		"price": func(p *float64) string {
+			if p == nil {
+				return "—"
+			}
+			if *p == float64(int64(*p)) {
+				return fmt.Sprintf("%.0f ₽", *p)
+			}
+			return fmt.Sprintf("%.2f ₽", *p)
+		},
+	}
+	parse := func(files ...string) *template.Template {
+		all := append([]string{"templates/base.html", "templates/results.html"}, files...)
+		return template.Must(template.New("base.html").Funcs(funcs).ParseFS(assets, all...))
+	}
+
+	c := &webController{
+		search: search,
+		pages: map[string]*template.Template{
+			"index":  parse("templates/index.html"),
+			"stores": parse("templates/stores.html"),
+		},
+		frag: template.Must(template.New("results").Funcs(funcs).ParseFS(assets, "templates/results.html")),
+	}
+
+	staticFS, _ := fs.Sub(assets, "static")
+	e.StaticFS("/static", staticFS)
+
+	e.GET("/", c.Index)
+	e.GET("/search", c.Search)
+	e.GET("/stores", c.Stores)
+	return c
+}
+
+// viewModel is the DTO of this adapter: templates never see raw domain guts
+// beyond what they need.
+type searchView struct {
+	Query       string
+	InStockOnly bool
+	Sort        string
+	Groups      []storeGroup
+	Total       int
+	NextCursor  string
+	Stores      []catalog.Store
+}
+
+type storeGroup struct {
+	StoreName string
+	StoreSlug string
+	Approx    bool
+	Items     []catalog.SearchItem
+}
+
+func (c *webController) Index(ctx echo.Context) error {
+	stores, err := c.search.ListStores()
+	if err != nil {
+		return err
+	}
+	return c.render(ctx, "index", searchView{Stores: stores, Sort: catalog.SortRelevance})
+}
+
+func (c *webController) Search(ctx echo.Context) error {
+	view := searchView{
+		Query:       strings.TrimSpace(ctx.QueryParam("q")),
+		InStockOnly: ctx.QueryParam("in_stock") == "1",
+		Sort:        ctx.QueryParam("sort"),
+	}
+
+	if view.Query != "" {
+		params := catalog.SearchParams{
+			Query:       view.Query,
+			InStockOnly: view.InStockOnly,
+			Sort:        view.Sort,
+			Cursor:      ctx.QueryParam("cursor"),
+			Limit:       30,
+		}
+		if s := ctx.QueryParam("stores"); s != "" {
+			params.StoreSlugs = strings.Split(s, ",")
+		}
+
+		items, nextCursor, err := c.search.SearchProducts(params)
+		if err != nil {
+			return err
+		}
+		_ = c.search.LogSearch(view.Query, len(items))
+		view.Total = len(items)
+		view.NextCursor = nextCursor
+		view.Groups = groupByStore(items)
+	}
+
+	// htmx request -> only the results fragment; full request -> whole page.
+	if ctx.Request().Header.Get("HX-Request") == "true" {
+		return c.renderFragment(ctx, view)
+	}
+	stores, err := c.search.ListStores()
+	if err != nil {
+		return err
+	}
+	view.Stores = stores
+	return c.render(ctx, "index", view)
+}
+
+func (c *webController) Stores(ctx echo.Context) error {
+	stores, err := c.search.ListStores()
+	if err != nil {
+		return err
+	}
+	return c.render(ctx, "stores", searchView{Stores: stores})
+}
+
+func groupByStore(items []catalog.SearchItem) []storeGroup {
+	index := map[string]int{}
+	var groups []storeGroup
+	for _, it := range items {
+		i, ok := index[it.StoreSlug]
+		if !ok {
+			groups = append(groups, storeGroup{StoreName: it.StoreName, StoreSlug: it.StoreSlug})
+			i = len(groups) - 1
+			index[it.StoreSlug] = i
+		}
+		groups[i].Items = append(groups[i].Items, it)
+	}
+	return groups
+}
+
+func (c *webController) render(ctx echo.Context, page string, view searchView) error {
+	ctx.Response().Header().Set(echo.HeaderContentType, echo.MIMETextHTMLCharsetUTF8)
+	ctx.Response().WriteHeader(http.StatusOK)
+	return c.pages[page].ExecuteTemplate(ctx.Response(), "base.html", view)
+}
+
+func (c *webController) renderFragment(ctx echo.Context, view searchView) error {
+	ctx.Response().Header().Set(echo.HeaderContentType, echo.MIMETextHTMLCharsetUTF8)
+	ctx.Response().WriteHeader(http.StatusOK)
+	return c.frag.ExecuteTemplate(ctx.Response(), "results", view)
+}

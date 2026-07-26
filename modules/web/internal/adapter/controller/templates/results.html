@@ -1,0 +1,37 @@
+{{define "results"}}
+{{if .Query}}
+  {{if .Groups}}
+    {{range .Groups}}
+    <section class="store-group">
+      <h2>{{.StoreName}}{{if .Approx}} <span class="badge warn">цену уточняйте</span>{{end}}</h2>
+      <ul class="items">
+        {{range .Items}}
+        <li class="item {{if not .InStock}}oos{{end}}">
+          <div class="item-main">
+            <a class="item-name" href="{{.URL}}" target="_blank" rel="nofollow noopener">{{.RawName}}</a>
+            {{if .CategoryPath}}<span class="muted">{{.CategoryPath}}</span>{{end}}
+          </div>
+          <div class="item-side">
+            <span class="price">{{price .Price}}{{if .Unit}}<i>/{{.Unit}}</i>{{end}}</span>
+            {{if .InStock}}<span class="badge ok">в наличии</span>{{else}}<span class="badge">нет</span>{{end}}
+          </div>
+        </li>
+        {{end}}
+      </ul>
+    </section>
+    {{end}}
+    {{if .NextCursor}}
+    <p class="more">
+      <a href="/search?q={{.Query}}&cursor={{.NextCursor}}&sort={{.Sort}}{{if .InStockOnly}}&in_stock=1{{end}}"
+         hx-get="/search?q={{.Query}}&cursor={{.NextCursor}}&sort={{.Sort}}{{if .InStockOnly}}&in_stock=1{{end}}"
+         hx-target="#results">Показать ещё</a>
+    </p>
+    {{end}}
+  {{else}}
+    <div class="empty">
+      <p><b>Ничего не нашли по запросу «{{.Query}}».</b></p>
+      <p>Попробуйте убрать бренд или записать размер иначе: «3.5х35» вместо «3,5*35».</p>
+    </div>
+  {{end}}
+{{end}}
+{{end}}
