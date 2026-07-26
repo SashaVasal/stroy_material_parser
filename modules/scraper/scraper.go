@@ -35,4 +35,7 @@ type SourceConfig struct {
 	Slug    string
 	Kind    SourceKind
 	BaseURL string
+	// Sections: catalog section paths to crawl (bitrix_html). Empty =
+	// auto-discover top-level sections from /catalog/.
+	Sections []string
 }

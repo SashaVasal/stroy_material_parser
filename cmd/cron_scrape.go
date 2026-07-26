@@ -18,8 +18,9 @@ var (
 // SourceMock to their concrete kinds as parsers get implemented.
 func sourceConfigs() []scraper.SourceConfig {
 	return []scraper.SourceConfig{
-		{Slug: "metalltorg", Kind: scraper.SourceMock, BaseURL: "https://metalltorg.biz"},
-		// {Slug: "metalltorg", Kind: scraper.SourceBitrixHTML, BaseURL: "https://metalltorg.biz"},
+		// metalltorg: разметка проверена 2026-07-26, разделы каталога
+		// обнаруживаются автоматически; robots.txt: Crawl-delay 3.
+		{Slug: "metalltorg", Kind: scraper.SourceBitrixHTML, BaseURL: "https://metalltorg.biz"},
 		// {Slug: "skladremonta", Kind: scraper.SourceBitrixHTML, BaseURL: "https://yakutia.skladremonta.ru"},
 		// {Slug: "sbiznes", Kind: scraper.SourceBitrixHTML, BaseURL: "https://ykt.sbiznes.ru"},
 		// unicom + planeta-electro: единый JSON-API клиент (ГК «Венчур») — TODO

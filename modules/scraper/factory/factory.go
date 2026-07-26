@@ -27,7 +27,7 @@ func NewModule(config ModuleConfig) (*scraper.Module, error) {
 		case scraper.SourceMock:
 			clients = append(clients, mocksource.New(sc.Slug))
 		case scraper.SourceBitrixHTML:
-			clients = append(clients, bitrixhtml.New(sc.Slug, sc.BaseURL))
+			clients = append(clients, bitrixhtml.New(sc.Slug, sc.BaseURL, bitrixhtml.Options{Sections: sc.Sections}))
 		default:
 			return nil, fmt.Errorf("unknown source kind %q for %s", sc.Kind, sc.Slug)
 		}
