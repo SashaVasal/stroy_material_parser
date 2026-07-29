@@ -7,6 +7,7 @@
 package repository
 
 import (
+	"context"
 	"database/sql"
 	"encoding/json"
 	"strconv"
@@ -47,7 +48,7 @@ func (r *catalogRepository) SearchProducts(params catalog.SearchParams) (result 
 	q := r.qb().
 		Select(
 			"p.id", "p.store_id", "p.external_id", "p.raw_name", "p.norm_name",
-			"p.attrs", "p.price", "p.unit", "p.in_stock", "p.url",
+			"p.attrs", "p.price", "p.unit", "p.in_stock", "p.quantity", "p.url",
 			"p.category_path", "p.updated_at", "s.name", "s.slug",
 		).
 		From("catalog_module.products p").
@@ -87,16 +88,21 @@ func (r *catalogRepository) SearchProducts(params catalog.SearchParams) (result 
 			it        catalog.SearchItem
 			attrsJSON []byte
 			price     sql.NullFloat64
+			quantity  sql.NullInt64
 		)
 		if err = rows.Scan(
 			&it.ID, &it.StoreID, &it.ExternalID, &it.RawName, &it.NormName,
-			&attrsJSON, &price, &it.Unit, &it.InStock, &it.URL,
+			&attrsJSON, &price, &it.Unit, &it.InStock, &quantity, &it.URL,
 			&it.CategoryPath, &it.UpdatedAt, &it.StoreName, &it.StoreSlug,
 		); err != nil {
 			return nil, "", dbutils.HandlePostgresError(err)
 		}
 		if price.Valid {
 			it.Price = &price.Float64
+		}
+		if quantity.Valid {
+			q := int(quantity.Int64)
+			it.Quantity = &q
 		}
 		if len(attrsJSON) > 0 {
 			_ = json.Unmarshal(attrsJSON, &it.Attrs)
@@ -117,8 +123,8 @@ func (r *catalogRepository) SearchProducts(params catalog.SearchParams) (result 
 func (r *catalogRepository) ListStores() (result []catalog.Store, err error) {
 	rows, err := r.qb().
 		Select(
-			"s.id", "s.slug", "s.name", "s.site_url", "s.phone",
-			"s.prices_approximate", "s.scraped_at", "s.scrape_ok",
+			"s.id", "s.slug", "s.name", "s.site_url", "s.phone", "s.address",
+			"s.hours", "s.prices_approximate", "s.scraped_at", "s.scrape_ok",
 			"COUNT(p.id) AS product_count",
 		).
 		From("catalog_module.stores s").
@@ -137,8 +143,8 @@ func (r *catalogRepository) ListStores() (result []catalog.Store, err error) {
 			scrapedAt sql.NullTime
 		)
 		if err = rows.Scan(
-			&st.ID, &st.Slug, &st.Name, &st.SiteURL, &st.Phone,
-			&st.PricesApproximate, &scrapedAt, &st.ScrapeOK, &st.ProductCount,
+			&st.ID, &st.Slug, &st.Name, &st.SiteURL, &st.Phone, &st.Address,
+			&st.Hours, &st.PricesApproximate, &scrapedAt, &st.ScrapeOK, &st.ProductCount,
 		); err != nil {
 			return nil, dbutils.HandlePostgresError(err)
 		}
@@ -151,8 +157,8 @@ func (r *catalogRepository) ListStores() (result []catalog.Store, err error) {
 	return result, rows.Err()
 }
 
-func (r *catalogRepository) ReplaceStoreCatalog(storeSlug string, products []catalog.Product) (count int, err error) {
-	tx, err := r.db.Begin()
+func (r *catalogRepository) ReplaceStoreCatalog(ctx context.Context, storeSlug string, products []catalog.Product) (count int, err error) {
+	tx, err := r.db.BeginTx(ctx, nil)
 	if err != nil {
 		return 0, dbutils.HandlePostgresError(err)
 	}
@@ -162,30 +168,35 @@ func (r *catalogRepository) ReplaceStoreCatalog(storeSlug string, products []cat
 		}
 	}()
 
+	// Serialize concurrent replaces of the SAME store (two overlapping
+	// cron-scrape runs): the xact lock is released automatically on
+	// commit/rollback, and different stores hash to different keys so they
+	// still run in parallel.
+	if _, err = tx.ExecContext(ctx, "SELECT pg_advisory_xact_lock(hashtext($1))", storeSlug); err != nil {
+		return 0, dbutils.HandlePostgresError(err)
+	}
+
 	var storeID string
 	err = r.qb().Select("id").From("catalog_module.stores").
 		Where(sq.Eq{"slug": storeSlug}).
-		RunWith(tx).QueryRow().Scan(&storeID)
+		RunWith(tx).QueryRowContext(ctx).Scan(&storeID)
 	if err != nil {
 		return 0, dbutils.HandlePostgresError(err)
 	}
 
 	if _, err = r.qb().Delete("catalog_module.products").
 		Where(sq.Eq{"store_id": storeID}).
-		RunWith(tx).Exec(); err != nil {
+		RunWith(tx).ExecContext(ctx); err != nil {
 		return 0, dbutils.HandlePostgresError(err)
 	}
 
 	now := time.Now()
 	const batchSize = 500
 	for start := 0; start < len(products); start += batchSize {
-		end := start + batchSize
-		if end > len(products) {
-			end = len(products)
-		}
+		end := min(start+batchSize, len(products))
 		ins := r.qb().Insert("catalog_module.products").Columns(
 			"id", "store_id", "external_id", "raw_name", "norm_name",
-			"attrs", "price", "unit", "in_stock", "url", "category_path",
+			"attrs", "price", "unit", "in_stock", "quantity", "url", "category_path",
 			"created_at", "updated_at",
 		)
 		for _, p := range products[start:end] {
@@ -199,13 +210,17 @@ func (r *catalogRepository) ReplaceStoreCatalog(storeSlug string, products []cat
 			if p.Price != nil {
 				price = *p.Price
 			}
+			var quantity any
+			if p.Quantity != nil {
+				quantity = *p.Quantity
+			}
 			ins = ins.Values(
 				id, storeID, p.ExternalID, p.RawName, p.NormName,
-				attrsJSON, price, p.Unit, p.InStock, p.URL, p.CategoryPath,
+				attrsJSON, price, p.Unit, p.InStock, quantity, p.URL, p.CategoryPath,
 				now, now,
 			)
 		}
-		if _, err = ins.RunWith(tx).Exec(); err != nil {
+		if _, err = ins.RunWith(tx).ExecContext(ctx); err != nil {
 			return 0, dbutils.HandlePostgresError(err)
 		}
 	}
@@ -215,7 +230,7 @@ func (r *catalogRepository) ReplaceStoreCatalog(storeSlug string, products []cat
 		Set("scrape_ok", true).
 		Set("updated_at", now).
 		Where(sq.Eq{"id": storeID}).
-		RunWith(tx).Exec(); err != nil {
+		RunWith(tx).ExecContext(ctx); err != nil {
 		return 0, dbutils.HandlePostgresError(err)
 	}
 
@@ -223,6 +238,29 @@ func (r *catalogRepository) ReplaceStoreCatalog(storeSlug string, products []cat
 		return 0, dbutils.HandlePostgresError(err)
 	}
 	return len(products), nil
+}
+
+func (r *catalogRepository) StoreProductCount(ctx context.Context, storeSlug string) (count int, err error) {
+	err = r.qb().
+		Select("COUNT(p.id)").
+		From("catalog_module.stores s").
+		LeftJoin("catalog_module.products p ON p.store_id = s.id").
+		Where(sq.Eq{"s.slug": storeSlug}).
+		GroupBy("s.id").
+		RunWith(r.db).QueryRowContext(ctx).Scan(&count)
+	if err == sql.ErrNoRows {
+		return 0, nil // unknown store — treat as "no previous data"
+	}
+	return count, dbutils.HandlePostgresError(err)
+}
+
+func (r *catalogRepository) MarkScrapeFailed(ctx context.Context, storeSlug string) (err error) {
+	_, err = r.qb().Update("catalog_module.stores").
+		Set("scrape_ok", false).
+		Set("updated_at", time.Now()).
+		Where(sq.Eq{"slug": storeSlug}).
+		RunWith(r.db).ExecContext(ctx)
+	return dbutils.HandlePostgresError(err)
 }
 
 func (r *catalogRepository) InsertSearchLog(query string, results int) (err error) {

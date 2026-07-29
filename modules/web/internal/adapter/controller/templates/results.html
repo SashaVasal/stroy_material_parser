@@ -13,7 +13,7 @@
           </div>
           <div class="item-side">
             <span class="price">{{price .Price}}{{if .Unit}}<i>/{{.Unit}}</i>{{end}}</span>
-            {{if .InStock}}<span class="badge ok">в наличии</span>{{else}}<span class="badge">нет</span>{{end}}
+            {{if .InStock}}<span class="badge ok">в наличии{{if .Quantity}} · {{.Quantity}}{{if .Unit}} {{.Unit}}{{end}}{{end}}</span>{{else}}<span class="badge">нет</span>{{end}}
           </div>
         </li>
         {{end}}

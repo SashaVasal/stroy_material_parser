@@ -7,6 +7,7 @@ type SearchItemResponse struct {
 	Price     *float64 `json:"price"`
 	Unit      string   `json:"unit,omitempty"`
 	InStock   bool     `json:"inStock"`
+	Quantity  *int     `json:"quantity,omitempty"`
 	URL       string   `json:"url"`
 	Category  string   `json:"category,omitempty"`
 	StoreName string   `json:"storeName"`
@@ -26,6 +27,7 @@ func FromSearchItemsToResponse(items []catalog.SearchItem, nextCursor string) Se
 			Price:     it.Price,
 			Unit:      it.Unit,
 			InStock:   it.InStock,
+			Quantity:  it.Quantity,
 			URL:       it.URL,
 			Category:  it.CategoryPath,
 			StoreName: it.StoreName,

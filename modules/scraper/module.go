@@ -1,8 +1,10 @@
 package scraper
 
+import "context"
+
 // CronAdapter is the contract for scheduled jobs (inbound adapter).
 type CronAdapter interface {
-	Execute() (interface{}, error)
+	Execute(ctx context.Context) (interface{}, error)
 }
 
 // Module is the deployable unit of this bounded context.

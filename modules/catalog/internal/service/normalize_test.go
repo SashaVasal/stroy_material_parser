@@ -44,6 +44,16 @@ func TestNormalizeName(t *testing.T) {
 			in:   "ГКЛ 12.5мм",
 			want: "гипсокартон 12.5 мм",
 		},
+		{
+			name: "unit glued to dims (metalltorg)",
+			in:   "Саморез ШСГМ черный фосфат частая резьба 3,5х35мм (упак. 250шт) SteelRex",
+			want: "саморез шсгм черный фосфат частая резьба 3.5x35 мм упак. 250 шт steelrex",
+		},
+		{
+			name: "triple dims with spaces and commas",
+			in:   "Фанера ФК (6 х 1,525 х 1,525 м = 2,33 м2) 3/4 сорт",
+			want: "фанера фк 6x1.525x1.525 м = 2.33 м2 3 4 сорт",
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

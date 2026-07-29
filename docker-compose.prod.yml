@@ -1,0 +1,26 @@
+# Production overlay: TLS terminates in host nginx, so the backend listens
+# only on loopback; everything restarts with the host.
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+services:
+  postgres:
+    restart: unless-stopped
+
+  backend:
+    restart: unless-stopped
+    ports: !override
+      - "127.0.0.1:9999:9999"
+
+  # Nightly catalog collection. cron-scrape --schedule runs an in-process
+  # scheduler (fires every day at 03:00 server-local, then sleeps), so the prod
+  # deployment needs no external cron. Waits for migrations like the backend.
+  scheduler:
+    build: .
+    command: ["cron-scrape", "--schedule", "03:00"]
+    environment:
+      DATABASE_URL: postgres://stroyagg:stroyagg@postgres:5432/stroyagg?sslmode=disable
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped

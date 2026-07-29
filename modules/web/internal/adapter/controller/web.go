@@ -3,6 +3,7 @@
 package controller
 
 import (
+	"bytes"
 	"embed"
 	"fmt"
 	"html/template"
@@ -152,13 +153,21 @@ func groupByStore(items []catalog.SearchItem) []storeGroup {
 }
 
 func (c *webController) render(ctx echo.Context, page string, view searchView) error {
-	ctx.Response().Header().Set(echo.HeaderContentType, echo.MIMETextHTMLCharsetUTF8)
-	ctx.Response().WriteHeader(http.StatusOK)
-	return c.pages[page].ExecuteTemplate(ctx.Response(), "base.html", view)
+	return renderTemplate(ctx, c.pages[page], "base.html", view)
 }
 
 func (c *webController) renderFragment(ctx echo.Context, view searchView) error {
-	ctx.Response().Header().Set(echo.HeaderContentType, echo.MIMETextHTMLCharsetUTF8)
-	ctx.Response().WriteHeader(http.StatusOK)
-	return c.frag.ExecuteTemplate(ctx.Response(), "results", view)
+	return renderTemplate(ctx, c.frag, "results", view)
+}
+
+// renderTemplate buffers the render FIRST, then writes: a template error is
+// returned to the central ErrorHandler as a clean 500 instead of a 200 with a
+// truncated body (WriteHeader(200) can't be taken back once the render fails
+// halfway through).
+func renderTemplate(ctx echo.Context, t *template.Template, name string, view searchView) error {
+	var buf bytes.Buffer
+	if err := t.ExecuteTemplate(&buf, name, view); err != nil {
+		return err
+	}
+	return ctx.HTMLBlob(http.StatusOK, buf.Bytes())
 }

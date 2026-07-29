@@ -4,6 +4,8 @@
 package mocksource
 
 import (
+	"context"
+
 	"github.com/SashaVasal/stroy_material_parser/modules/catalog"
 	"github.com/SashaVasal/stroy_material_parser/modules/scraper/internal/ports"
 )
@@ -14,7 +16,7 @@ func New(slug string) ports.ISourceClient { return &client{slug: slug} }
 
 func (c *client) StoreSlug() string { return c.slug }
 
-func (c *client) FetchCatalog() ([]catalog.Product, error) {
+func (c *client) FetchCatalog(_ context.Context) ([]catalog.Product, error) {
 	f := func(v float64) *float64 { return &v }
 	return []catalog.Product{
 		{ExternalID: "d-1", RawName: "Саморез ГД 3,5х35 (уп.200шт)", Price: f(210), Unit: "уп", InStock: true, URL: "https://example.com/1", CategoryPath: "Крепёж / Саморезы"},

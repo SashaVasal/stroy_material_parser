@@ -2,6 +2,8 @@
 package cron
 
 import (
+	"context"
+
 	"github.com/SashaVasal/stroy_material_parser/modules/scraper"
 )
 
@@ -15,6 +17,6 @@ func NewScrapeJob(service scraper.IScraperService, params scraper.RunParams) *Sc
 	return &ScrapeJob{service: service, params: params}
 }
 
-func (j *ScrapeJob) Execute() (interface{}, error) {
-	return j.service.Run(j.params)
+func (j *ScrapeJob) Execute(ctx context.Context) (interface{}, error) {
+	return j.service.Run(ctx, j.params)
 }

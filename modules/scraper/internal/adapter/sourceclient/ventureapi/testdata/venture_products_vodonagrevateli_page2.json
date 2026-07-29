@@ -1,0 +1,35 @@
+{
+  "from_cache": false,
+  "products": [
+    {
+      "id": "13787",
+      "uuid": "3c3604cd77e311eaa229000c29d1f857",
+      "parent_uuid": "2e90087541eb11f1a2bb000c29d1f857",
+      "category": "Водонагреватели",
+      "name": "Теплоизоляция Ballu Condiflex 6х6мм(1/4″) 2м.",
+      "name_en": "teploizolyaciya-ballu-condiflex-6h6mm-1-4-2m",
+      "brand": "Ballu",
+      "price": "31.00",
+      "price_package": "1.000",
+      "images": "1",
+      "quantity": "24.000",
+      "remote_stock_quantity": "0.000",
+      "offer_price": "20.00",
+      "sale": "1",
+      "hit": "0",
+      "new": "0",
+      "price_unit": "шт.",
+      "created_date": null,
+      "code": "НС-1206838",
+      "pe_id": "29364",
+      "lr_id": "0",
+      "on_order": "0",
+      "rating": "0.0",
+      "vendor_code": "НС-1206838",
+      "offers": null,
+      "stocks": []
+    }
+  ],
+  "pages": 2,
+  "productsCount": 3
+}

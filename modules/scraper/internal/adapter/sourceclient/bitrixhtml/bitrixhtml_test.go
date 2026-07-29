@@ -9,12 +9,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// The fixture is assembled from REAL data scraped from
-// metalltorg.biz/catalog/krepezh/samorezy/ (2026-07-26): real names, prices,
-// stock labels and URL structure, exact Aspro/Bitrix card nesting.
-func loadFixture(t *testing.T) *goquery.Document {
+// Fixtures are assembled from REAL data scraped from the shops
+// (2026-07-26): real names, prices, stock labels and URL structure,
+// exact Bitrix card nesting per template.
+func loadFixture(t *testing.T, name string) *goquery.Document {
 	t.Helper()
-	f, err := os.Open("testdata/metalltorg_samorezy_page1.html")
+	f, err := os.Open("testdata/" + name)
 	require.NoError(t, err)
 	defer f.Close()
 	doc, err := goquery.NewDocumentFromReader(f)
@@ -23,7 +23,7 @@ func loadFixture(t *testing.T) *goquery.Document {
 }
 
 func TestParseListing(t *testing.T) {
-	items, maxPage := ParseListing(loadFixture(t), "https://metalltorg.biz")
+	items, maxPage := ParseListing(loadFixture(t, "metalltorg_samorezy_page1.html"), "https://metalltorg.biz", ProfileAspro)
 
 	assert.Equal(t, 15, maxPage, "max page from ?PAGEN_1= links")
 	require.Len(t, items, 13)
@@ -39,6 +39,15 @@ func TestParseListing(t *testing.T) {
 		assert.Equal(t, 983.0, *it.Price)
 		assert.Equal(t, "уп.", it.Unit)
 		assert.True(t, it.InStock)
+		require.NotNil(t, it.Quantity)
+		assert.Equal(t, 33, *it.Quantity, "stepper data-max")
+	})
+
+	t.Run("quantity from stepper data-max", func(t *testing.T) {
+		require.NotNil(t, items[2].Quantity)
+		assert.Equal(t, 172, *items[2].Quantity)
+		assert.Nil(t, items[1].Quantity, "card without counter -> unknown")
+		assert.Nil(t, items[12].Quantity, "out of stock -> no counter")
 	})
 
 	t.Run("price with thousands space", func(t *testing.T) {
@@ -65,6 +74,33 @@ func TestParseListing(t *testing.T) {
 			assert.False(t, seen[it.ExternalID], "dup id %s", it.ExternalID)
 			seen[it.ExternalID] = true
 		}
+	})
+}
+
+func TestParseListingCapitalim(t *testing.T) {
+	items, maxPage := ParseListing(loadFixture(t, "skladremonta_laminat_page1.html"), "https://yakutia.skladremonta.ru", ProfileCapitalim)
+
+	assert.Equal(t, 4, maxPage)
+	require.Len(t, items, 3)
+
+	t.Run("discounted item — new price wins over crossed-out old", func(t *testing.T) {
+		it := items[0]
+		assert.Equal(t, "Ламинат Egger Pro Pronto H2187 32 класс дуб орвието толщина 8 мм 1292 мм*192 мм", it.RawName)
+		assert.Equal(t, "380963", it.ExternalID, "data-id attr, not URL slug")
+		assert.Equal(t, "https://yakutia.skladremonta.ru/catalog/napolnye_pokrytiya/laminat/laminat_32_klass_egger_woodstyle_pronto_h2187_dub_orvieto_1292_192_8_mm/", it.URL)
+		assert.Equal(t, "napolnye_pokrytiya / laminat", it.CategoryPath)
+		require.NotNil(t, it.Price)
+		assert.Equal(t, 898.0, *it.Price, "898, not old 1 167")
+		assert.Equal(t, "", it.Unit, "template carries no unit")
+		assert.True(t, it.InStock, "«Доставим 14 августа» = available")
+		assert.Nil(t, it.Quantity, "template carries no stepper")
+	})
+
+	t.Run("single price with руб. tail", func(t *testing.T) {
+		require.NotNil(t, items[1].Price)
+		assert.Equal(t, 947.0, *items[1].Price)
+		require.NotNil(t, items[2].Price)
+		assert.Equal(t, 1195.0, *items[2].Price)
 	})
 }
 

@@ -3,6 +3,7 @@
 package service
 
 import (
+	"context"
 	"strings"
 
 	"github.com/SashaVasal/stroy_material_parser/modules/catalog"
@@ -53,7 +54,7 @@ func (s *CatalogService) ListStores() (result []catalog.Store, err error) {
 
 // ReplaceStoreCatalog normalizes every product and extracts attributes before
 // handing the set to the repository for an atomic swap.
-func (s *CatalogService) ReplaceStoreCatalog(storeSlug string, products []catalog.Product) (count int, err error) {
+func (s *CatalogService) ReplaceStoreCatalog(ctx context.Context, storeSlug string, products []catalog.Product) (count int, err error) {
 	if storeSlug == "" {
 		return 0, errors.NewValidationError(errEmptySlug)
 	}
@@ -61,7 +62,15 @@ func (s *CatalogService) ReplaceStoreCatalog(storeSlug string, products []catalo
 		products[i].NormName = NormalizeName(products[i].RawName)
 		products[i].Attrs = ExtractAttrs(products[i].NormName)
 	}
-	return s.repo.ReplaceStoreCatalog(storeSlug, products)
+	return s.repo.ReplaceStoreCatalog(ctx, storeSlug, products)
+}
+
+func (s *CatalogService) StoreProductCount(ctx context.Context, storeSlug string) (count int, err error) {
+	return s.repo.StoreProductCount(ctx, storeSlug)
+}
+
+func (s *CatalogService) MarkScrapeFailed(ctx context.Context, storeSlug string) (err error) {
+	return s.repo.MarkScrapeFailed(ctx, storeSlug)
 }
 
 func (s *CatalogService) LogSearch(query string, results int) (err error) {

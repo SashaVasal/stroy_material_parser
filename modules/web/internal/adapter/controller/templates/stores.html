@@ -8,6 +8,8 @@
         <b>{{.Name}}</b>
         {{if .SiteURL}}<a href="{{.SiteURL}}" target="_blank" rel="nofollow noopener">{{.SiteURL}}</a>{{end}}
         {{if .Phone}}<span class="muted">{{.Phone}}</span>{{end}}
+        {{if .Address}}<span class="muted">{{.Address}}</span>{{end}}
+        {{if .Hours}}<span class="muted">{{.Hours}}</span>{{end}}
       </div>
       <div class="muted">
         {{.ProductCount}} позиций

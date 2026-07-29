@@ -1,0 +1,74 @@
+{
+  "ID_277": {
+    "id": 277,
+    "parentId": 0,
+    "uuid": "d6f4eb2341e011f1a2bb000c29d1f857",
+    "name": "Инженерные системы",
+    "translit": "injenernye-sistemy",
+    "img": "/cdn/gk/catalog/images/300/d6f4eb2341e011f1a2bb000c29d1f857.jpg",
+    "level": 0,
+    "last": 0,
+    "productsCount": 2396,
+    "childs": {
+      "ID_278": {
+        "id": 278,
+        "parentId": 277,
+        "uuid": "2612728f41eb11f1a2bb000c29d1f857",
+        "name": "Водонагревательное оборудование",
+        "translit": "vodonagrevatelnoe-oborudovanie",
+        "img": "/cdn/gk/catalog/images/300/2612728f41eb11f1a2bb000c29d1f857.jpg",
+        "level": 1,
+        "last": 0,
+        "productsCount": 107,
+        "childs": {
+          "ID_279": {
+            "id": 279,
+            "parentId": 278,
+            "uuid": "2e90087541eb11f1a2bb000c29d1f857",
+            "name": "Водонагреватели",
+            "translit": "vodonagrevateli",
+            "img": "/cdn/gk/catalog/images/300/2e90087541eb11f1a2bb000c29d1f857.jpg",
+            "level": 2,
+            "last": 1,
+            "productsCount": 43
+          },
+          "ID_280": {
+            "id": 280,
+            "parentId": 278,
+            "uuid": "349038ff41eb11f1a2bb000c29d1f857",
+            "name": "ТЭН",
+            "translit": "ten",
+            "img": "/cdn/gk/catalog/images/300/349038ff41eb11f1a2bb000c29d1f857.jpg",
+            "level": 2,
+            "last": 1,
+            "productsCount": 64
+          }
+        }
+      },
+      "ID_291": {
+        "id": 291,
+        "parentId": 277,
+        "uuid": "9d8c19ac41ef11f1a2bb000c29d1f857",
+        "name": "Канализация",
+        "translit": "kanalizaciya",
+        "img": "/cdn/gk/catalog/images/300/9d8c19ac41ef11f1a2bb000c29d1f857.jpg",
+        "level": 1,
+        "last": 0,
+        "productsCount": 161,
+        "childs": {
+          "ID_292": {
+            "id": 292,
+            "parentId": 291,
+            "uuid": "a4dd3a3641ef11f1a2bb000c29d1f857",
+            "name": "Канализация пластиковая",
+            "translit": "kanalizaciya-plastikovaya",
+            "img": "/cdn/gk/catalog/images/300/a4dd3a3641ef11f1a2bb000c29d1f857.jpg",
+            "level": 2,
+            "last": 1,
+            "productsCount": 161
+          }
+        }
+      }
+    }
+  }
+}

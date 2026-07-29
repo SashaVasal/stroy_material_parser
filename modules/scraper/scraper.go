@@ -2,6 +2,8 @@
 // orchestration of per-store catalog collection.
 package scraper
 
+import "context"
+
 // SourceResult describes the outcome of scraping one source.
 type SourceResult struct {
 	StoreSlug string `json:"storeSlug"`
@@ -18,15 +20,20 @@ type RunParams struct {
 
 // IScraperService is the module's public API.
 type IScraperService interface {
-	Run(params RunParams) (result []SourceResult, err error)
+	Run(ctx context.Context, params RunParams) (result []SourceResult, err error)
 }
 
 // SourceKind selects the client implementation for a source.
 type SourceKind string
 
 const (
-	SourceMock       SourceKind = "mock"        // demo data, vertical slice
-	SourceBitrixHTML SourceKind = "bitrix_html" // Bitrix server-rendered catalogs
+	SourceMock         SourceKind = "mock"          // demo data, vertical slice
+	SourceBitrixHTML   SourceKind = "bitrix_html"   // Bitrix server-rendered catalogs
+	SourceVentureAPI   SourceKind = "venture_api"   // ГК «Венчур» Nuxt storefronts (JSON API)
+	SourceWooStore     SourceKind = "woo_store"     // WooCommerce Store API (JSON)
+	SourceUniSiter     SourceKind = "unisiter"      // uniSiter server-rendered catalogs
+	SourceOpenCartHTML SourceKind = "opencart_html" // OpenCart server-rendered catalogs
+	SourceCMS3API      SourceKind = "cms3_api"      // Megagroup CMS.S3 Vue storefronts (JSON API)
 )
 
 // SourceConfig declaratively describes one source; the factory maps it to a
@@ -38,4 +45,11 @@ type SourceConfig struct {
 	// Sections: catalog section paths to crawl (bitrix_html). Empty =
 	// auto-discover top-level sections from /catalog/.
 	Sections []string
+	// Template names the markup profile for bitrix_html sources
+	// ("aspro" — default, "capitalim"). Bitrix shops share the crawl
+	// mechanics (sections, ?PAGEN_1=) but differ in card CSS.
+	Template string
+	// Shop is the venture_api shop code sent in every API query
+	// ("pe" — planeta-electro.com, "uc" — unicom-ykt.ru).
+	Shop string
 }

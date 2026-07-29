@@ -24,13 +24,16 @@ func NormalizeName(raw string) string {
 	// decimal comma → dot: "3,5" → "3.5"
 	s = reDecimalComma.ReplaceAllString(s, "$1.$2")
 
-	// dimensions: any of х/x/×/* between numbers, spaces allowed → canonical "x"
-	s = reDims.ReplaceAllString(s, "${1}x${2}")
-	// run twice to catch triples like 50х150х6000
-	s = reDims.ReplaceAllString(s, "${1}x${2}")
+	// dimensions: any of х/x/×/* between numbers, spaces allowed → canonical "x".
+	// The chain regex matches the whole "50х150х6000" run at once: replacing
+	// pairs in a loop can't collapse triples, because the second separator's
+	// left number is already consumed by the first match.
+	s = reDimsChain.ReplaceAllStringFunc(s, func(m string) string {
+		return reDimsSep.ReplaceAllString(m, "x")
+	})
 
 	// units glued to numbers: "35мм" → "35 мм"
-	s = reNumUnit.ReplaceAllString(s, "$1 $2")
+	s = reNumUnit.ReplaceAllString(s, "$1 $2$3")
 
 	// punctuation → spaces (keep dots inside numbers and the x in dims)
 	s = rePunct.ReplaceAllString(s, " ")
@@ -54,9 +57,12 @@ func NormalizeName(raw string) string {
 
 var (
 	reDecimalComma = regexp.MustCompile(`(\d),(\d)`)
-	// number [space] х|x|×|* [space] number
-	reDims    = regexp.MustCompile(`(\d+(?:\.\d+)?)\s*[хx×*]\s*(\d+(?:\.\d+)?)`)
-	reNumUnit = regexp.MustCompile(`(\d)(мм|см|м|кг|г|л|мл|шт|вт|квт)\b`)
+	// number (х|x|×|* number)+ — the full dimension chain, spaces allowed
+	reDimsChain = regexp.MustCompile(`\d+(?:\.\d+)?(?:\s*[хx×*]\s*\d+(?:\.\d+)?)+`)
+	reDimsSep   = regexp.MustCompile(`\s*[хx×*]\s*`)
+	// no \b after the unit: Go's \b is ASCII-only and never fires after a
+	// cyrillic letter, so the boundary is spelled out as an explicit group
+	reNumUnit = regexp.MustCompile(`(\d)(мм|см|м|кг|г|л|мл|шт|вт|квт)($|[^а-яa-z0-9])`)
 	rePunct   = regexp.MustCompile(`[,;:()\[\]"'«»/\\+]+`)
 )
 
