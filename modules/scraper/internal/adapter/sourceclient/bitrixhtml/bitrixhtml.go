@@ -71,11 +71,24 @@ var ProfileCapitalim = Profile{
 	ExternalIDAttr: "data-id",
 }
 
+// ProfileAsproPremier — Aspro Premier template (sibnord.ru). The visible price
+// sits in .price__new-val as text ("24 ₽"); availability is schema.org
+// microdata (attribute-only, no text label) so stock is left to the stepper's
+// data-max. Product URLs are slug-based, so the external id defaults to the
+// URL's last path segment (no clean data-id on the card container).
+var ProfileAsproPremier = Profile{
+	Card:         ".catalog-block__item",
+	Title:        ".catalog-block__info-title a",
+	Price:        ".price__new-val",
+	QuantityPlus: `[data-action="basket"]`,
+}
+
 // Profiles maps SourceConfig.Template names to markup profiles.
 var Profiles = map[string]Profile{
-	"":          ProfileAspro, // default
-	"aspro":     ProfileAspro,
-	"capitalim": ProfileCapitalim,
+	"":              ProfileAspro, // default
+	"aspro":         ProfileAspro,
+	"capitalim":     ProfileCapitalim,
+	"aspro_premier": ProfileAsproPremier,
 }
 
 type client struct {

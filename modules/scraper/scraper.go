@@ -34,6 +34,8 @@ const (
 	SourceUniSiter     SourceKind = "unisiter"      // uniSiter server-rendered catalogs
 	SourceOpenCartHTML SourceKind = "opencart_html" // OpenCart server-rendered catalogs
 	SourceCMS3API      SourceKind = "cms3_api"      // Megagroup CMS.S3 Vue storefronts (JSON API)
+	SourceIts96API     SourceKind = "its96_api"     // Интехстрой — React SPA + Django REST API
+	SourceTildaStore   SourceKind = "tilda_store"   // Tilda Store storefronts (sitemap + product pages)
 )
 
 // SourceConfig declaratively describes one source; the factory maps it to a

@@ -104,6 +104,35 @@ func TestParseListingCapitalim(t *testing.T) {
 	})
 }
 
+func TestParseListingAsproPremier(t *testing.T) {
+	items, maxPage := ParseListing(loadFixture(t, "sibnord_krepezh_page1.html"), "https://sibnord.ru", ProfileAsproPremier)
+
+	assert.Equal(t, 77, maxPage, "max page from ?PAGEN_1= links")
+	require.Len(t, items, 3)
+
+	t.Run("first item — full field mapping", func(t *testing.T) {
+		it := items[0]
+		assert.Equal(t, "Коуш DIN6899 10мм", it.RawName)
+		assert.Equal(t, "https://sibnord.ru/catalog/krepezhnye_izdeliya_/tsepi_trosy/koush_din6899_10mm/", it.URL)
+		assert.Equal(t, "koush_din6899_10mm", it.ExternalID, "URL slug, card has no clean data-id")
+		assert.Equal(t, "krepezhnye_izdeliya_ / tsepi_trosy", it.CategoryPath)
+		require.NotNil(t, it.Price)
+		assert.Equal(t, 24.0, *it.Price, "text «24 ₽» in .price__new-val")
+		assert.True(t, it.InStock, "no text stock label -> assume in stock")
+		require.NotNil(t, it.Quantity)
+		assert.Equal(t, 20, *it.Quantity, "basket button data-max")
+	})
+
+	t.Run("no duplicate external ids", func(t *testing.T) {
+		seen := map[string]bool{}
+		for _, it := range items {
+			assert.NotEmpty(t, it.ExternalID)
+			assert.False(t, seen[it.ExternalID], "dup id %s", it.ExternalID)
+			seen[it.ExternalID] = true
+		}
+	})
+}
+
 func TestParseHelpers(t *testing.T) {
 	t.Run("externalID", func(t *testing.T) {
 		assert.Equal(t, "203190", externalID("/catalog/krepezh/samorezy/x/203190/"))

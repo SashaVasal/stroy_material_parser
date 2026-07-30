@@ -8,8 +8,10 @@ import (
 	"github.com/SashaVasal/stroy_material_parser/modules/scraper/internal/adapter/cron"
 	"github.com/SashaVasal/stroy_material_parser/modules/scraper/internal/adapter/sourceclient/bitrixhtml"
 	"github.com/SashaVasal/stroy_material_parser/modules/scraper/internal/adapter/sourceclient/cms3api"
+	"github.com/SashaVasal/stroy_material_parser/modules/scraper/internal/adapter/sourceclient/its96api"
 	"github.com/SashaVasal/stroy_material_parser/modules/scraper/internal/adapter/sourceclient/mocksource"
 	"github.com/SashaVasal/stroy_material_parser/modules/scraper/internal/adapter/sourceclient/opencarthtml"
+	"github.com/SashaVasal/stroy_material_parser/modules/scraper/internal/adapter/sourceclient/tildastore"
 	"github.com/SashaVasal/stroy_material_parser/modules/scraper/internal/adapter/sourceclient/unisiter"
 	"github.com/SashaVasal/stroy_material_parser/modules/scraper/internal/adapter/sourceclient/ventureapi"
 	"github.com/SashaVasal/stroy_material_parser/modules/scraper/internal/adapter/sourceclient/woostore"
@@ -50,6 +52,10 @@ func NewModule(config ModuleConfig) (*scraper.Module, error) {
 			clients = append(clients, opencarthtml.New(sc.Slug, sc.BaseURL, opencarthtml.Options{Sections: sc.Sections}))
 		case scraper.SourceCMS3API:
 			clients = append(clients, cms3api.New(sc.Slug, sc.BaseURL, cms3api.Options{Sections: sc.Sections}))
+		case scraper.SourceIts96API:
+			clients = append(clients, its96api.New(sc.Slug, sc.BaseURL, its96api.Options{}))
+		case scraper.SourceTildaStore:
+			clients = append(clients, tildastore.New(sc.Slug, sc.BaseURL, tildastore.Options{}))
 		default:
 			return nil, fmt.Errorf("unknown source kind %q for %s", sc.Kind, sc.Slug)
 		}

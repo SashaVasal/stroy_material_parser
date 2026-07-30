@@ -53,6 +53,15 @@ func sourceConfigs() []scraper.SourceConfig {
 		// категории) отдаёт весь раздел без пагинации; наличия/единиц в API
 		// нет — InStock эвристический (2026-07-29).
 		{Slug: "santot", Kind: scraper.SourceCMS3API, BaseURL: "https://sant-ot.ru"},
+		// sibnord («Синборд» = ООО «СибНорд»): 1С-Битрикс, шаблон Aspro Premier;
+		// цена в .price__new-val, остаток в data-max, id — slug из URL (2026-07-30).
+		{Slug: "sibnord", Kind: scraper.SourceBitrixHTML, BaseURL: "https://sibnord.ru", Template: "aspro_premier"},
+		// intehstroy (ЗАО «Интехстрой»): React SPA + Django REST API на
+		// api.its96.ru; наличия в API нет — InStock по цене (2026-07-30).
+		{Slug: "intehstroy", Kind: scraper.SourceIts96API, BaseURL: "https://api.its96.ru"},
+		// kosmos (ООО «Современный дом»): Tilda Store; каталог-сетка на JS, обход
+		// через sitemap-store.xml + серверные карточки /tproduct/ (2026-07-30).
+		{Slug: "kosmos", Kind: scraper.SourceTildaStore, BaseURL: "https://kosmos-ykt.ru"},
 	}
 }
 
