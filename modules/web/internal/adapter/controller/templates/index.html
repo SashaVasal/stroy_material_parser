@@ -1,20 +1,49 @@
 {{define "content"}}
 <section class="hero">
-  <h1>Один поиск —<br>все строймагазины города</h1>
-  <form class="search" action="/search" method="get">
-    <input type="search" name="q" value="{{.Query}}" placeholder="саморез 3.5х35, гипсокартон кнауф, доска 50х150…"
-           autofocus autocomplete="off"
-           hx-get="/search" hx-trigger="input changed delay:300ms" hx-target="#results" hx-include="closest form">
-    <button type="submit">Найти</button>
-    <label class="opt"><input type="checkbox" name="in_stock" value="1" {{if .InStockOnly}}checked{{end}}
-           hx-get="/search" hx-target="#results" hx-include="closest form"> только в наличии</label>
-    <select name="sort" hx-get="/search" hx-target="#results" hx-include="closest form">
-      <option value="relevance" {{if eq .Sort "relevance"}}selected{{end}}>по релевантности</option>
-      <option value="price_asc" {{if eq .Sort "price_asc"}}selected{{end}}>сначала дешевле</option>
-      <option value="price_desc" {{if eq .Sort "price_desc"}}selected{{end}}>сначала дороже</option>
-    </select>
+  <h1>Все строймагазины Якутска — <span>в одном поиске</span></h1>
+  <p class="hero__sub">Цены и наличие из каталогов местных магазинов. Ищите товар — сравнивайте, где дешевле.</p>
+
+  <form class="search" action="/search" method="get" role="search">
+    <div class="search__box">
+      <svg class="search__icon" width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
+        <path d="m20 20-3.2-3.2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+      </svg>
+      <input type="search" name="q" value="{{.Query}}"
+             placeholder="саморез 3.5х35, гипсокартон кнауф, доска 50х150…"
+             autofocus autocomplete="off"
+             hx-get="/search" hx-trigger="input changed delay:350ms, search" hx-target="#results" hx-include="closest form" hx-push-url="true">
+      <button class="search__btn" type="submit">Найти</button>
+    </div>
+
+    <div class="filters">
+      <label class="chip chip--toggle">
+        <input type="checkbox" name="in_stock" value="1" {{if .InStockOnly}}checked{{end}}
+               hx-get="/search" hx-target="#results" hx-include="closest form">
+        <span>В наличии</span>
+      </label>
+      <span class="filters__sep" aria-hidden="true"></span>
+      <div class="seg" role="group" aria-label="Сортировка">
+        <label class="chip">
+          <input type="radio" name="sort" value="relevance" {{if or (eq .Sort "relevance") (eq .Sort "")}}checked{{end}}
+                 hx-get="/search" hx-target="#results" hx-include="closest form">
+          <span>Релевантность</span>
+        </label>
+        <label class="chip">
+          <input type="radio" name="sort" value="price_asc" {{if eq .Sort "price_asc"}}checked{{end}}
+                 hx-get="/search" hx-target="#results" hx-include="closest form">
+          <span>Сначала дешевле</span>
+        </label>
+        <label class="chip">
+          <input type="radio" name="sort" value="price_desc" {{if eq .Sort "price_desc"}}checked{{end}}
+                 hx-get="/search" hx-target="#results" hx-include="closest form">
+          <span>Сначала дороже</span>
+        </label>
+      </div>
+    </div>
   </form>
-  <p class="examples">Например:
+
+  <p class="examples">Часто ищут:
     <a href="/search?q=саморез+3.5х35">саморез 3.5х35</a>
     <a href="/search?q=гипсокартон+12.5">гипсокартон 12.5</a>
     <a href="/search?q=утеплитель+50мм">утеплитель 50мм</a>
@@ -25,7 +54,7 @@
 
 {{if .Stores}}
 <section class="stores-strip">
-  <h2>Подключённые магазины</h2>
+  <h2>Подключённые магазины <span class="count">{{len .Stores}}</span></h2>
   <ul>
     {{range .Stores}}
     <li>

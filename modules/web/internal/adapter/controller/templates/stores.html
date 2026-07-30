@@ -1,21 +1,27 @@
 {{define "content"}}
 <section class="stores-page">
-  <h1>Магазины</h1>
-  <ul class="stores">
+  <div class="stores-page__head">
+    <h1>Магазины</h1>
+    <p class="muted">Источники, каталоги которых мы собираем.</p>
+  </div>
+  <ul class="store-cards">
     {{range .Stores}}
-    <li>
-      <div>
-        <b>{{.Name}}</b>
-        {{if .SiteURL}}<a href="{{.SiteURL}}" target="_blank" rel="nofollow noopener">{{.SiteURL}}</a>{{end}}
-        {{if .Phone}}<span class="muted">{{.Phone}}</span>{{end}}
-        {{if .Address}}<span class="muted">{{.Address}}</span>{{end}}
-        {{if .Hours}}<span class="muted">{{.Hours}}</span>{{end}}
+    <li class="store-card">
+      <div class="store-card__top">
+        <b class="store-card__name">{{.Name}}</b>
+        {{if .ScrapeOK}}
+          <span class="badge badge--ok">активен</span>
+        {{else}}
+          <span class="badge badge--warn">ошибка обновления</span>
+        {{end}}
       </div>
-      <div class="muted">
-        {{.ProductCount}} позиций
-        {{if .ScrapedAt}} · данные от {{.ScrapedAt.Format "02.01.2006 15:04"}}{{end}}
-        {{if not .ScrapeOK}} · <span class="badge warn">последнее обновление с ошибкой</span>{{end}}
-      </div>
+      <div class="store-card__count">{{.ProductCount}} позиций{{if .ScrapedAt}} · обновлено {{.ScrapedAt.Format "02.01.2006"}}{{end}}</div>
+      <dl class="store-card__info">
+        {{if .Address}}<div><dt>Адрес</dt><dd>{{.Address}}</dd></div>{{end}}
+        {{if .Hours}}<div><dt>Часы</dt><dd>{{.Hours}}</dd></div>{{end}}
+        {{if .Phone}}<div><dt>Телефон</dt><dd>{{.Phone}}</dd></div>{{end}}
+      </dl>
+      {{if .SiteURL}}<a class="store-card__link" href="{{.SiteURL}}" target="_blank" rel="nofollow noopener">Сайт магазина →</a>{{end}}
     </li>
     {{end}}
   </ul>

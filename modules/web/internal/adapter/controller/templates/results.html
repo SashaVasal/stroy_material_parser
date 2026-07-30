@@ -1,36 +1,45 @@
 {{define "results"}}
 {{if .Query}}
-  {{if .Groups}}
-    {{range .Groups}}
-    <section class="store-group">
-      <h2>{{.StoreName}}{{if .Approx}} <span class="badge warn">цену уточняйте</span>{{end}}</h2>
+  {{if .Items}}
+    <div class="results">
+      <div class="results__head">
+        <span class="results__count">Найдено {{.Total}}{{if .NextCursor}}+{{end}}</span>
+        <span class="results__q">по запросу «{{.Query}}»</span>
+      </div>
       <ul class="items">
         {{range .Items}}
-        <li class="item {{if not .InStock}}oos{{end}}">
-          <div class="item-main">
-            <a class="item-name" href="{{.URL}}" target="_blank" rel="nofollow noopener">{{.RawName}}</a>
-            {{if .CategoryPath}}<span class="muted">{{.CategoryPath}}</span>{{end}}
+        <li class="item {{if not .InStock}}item--oos{{end}}">
+          <div class="item__main">
+            <a class="item__name" href="{{.URL}}" target="_blank" rel="nofollow noopener">{{.RawName}}</a>
+            <div class="item__meta">
+              <a class="item__store" href="/search?q={{$.Query}}&stores={{.StoreSlug}}">{{.StoreName}}</a>
+              {{if .CategoryPath}}<span class="item__cat">{{.CategoryPath}}</span>{{end}}
+            </div>
           </div>
-          <div class="item-side">
+          <div class="item__side">
             <span class="price">{{price .Price}}{{if .Unit}}<i>/{{.Unit}}</i>{{end}}</span>
-            {{if .InStock}}<span class="badge ok">в наличии{{if .Quantity}} · {{.Quantity}}{{if .Unit}} {{.Unit}}{{end}}{{end}}</span>{{else}}<span class="badge">нет</span>{{end}}
+            {{if .InStock}}
+              <span class="badge badge--ok">в наличии{{if .Quantity}} · {{.Quantity}}{{if .Unit}} {{.Unit}}{{end}}{{end}}</span>
+            {{else}}
+              <span class="badge badge--muted">нет в наличии</span>
+            {{end}}
           </div>
         </li>
         {{end}}
       </ul>
-    </section>
-    {{end}}
-    {{if .NextCursor}}
-    <p class="more">
-      <a href="/search?q={{.Query}}&cursor={{.NextCursor}}&sort={{.Sort}}{{if .InStockOnly}}&in_stock=1{{end}}"
-         hx-get="/search?q={{.Query}}&cursor={{.NextCursor}}&sort={{.Sort}}{{if .InStockOnly}}&in_stock=1{{end}}"
-         hx-target="#results">Показать ещё</a>
-    </p>
-    {{end}}
+      {{if .NextCursor}}
+      <div class="more">
+        <a class="more__btn" href="/search?q={{.Query}}&cursor={{.NextCursor}}&sort={{.Sort}}{{if .InStockOnly}}&in_stock=1{{end}}"
+           hx-get="/search?q={{.Query}}&cursor={{.NextCursor}}&sort={{.Sort}}{{if .InStockOnly}}&in_stock=1{{end}}"
+           hx-target="#results">Показать ещё</a>
+      </div>
+      {{end}}
+    </div>
   {{else}}
     <div class="empty">
-      <p><b>Ничего не нашли по запросу «{{.Query}}».</b></p>
-      <p>Попробуйте убрать бренд или записать размер иначе: «3.5х35» вместо «3,5*35».</p>
+      <div class="empty__icon" aria-hidden="true">🔍</div>
+      <p class="empty__title">Ничего не нашли по запросу «{{.Query}}»</p>
+      <p class="empty__hint">Попробуйте убрать бренд или записать размер иначе: «3.5х35» вместо «3,5*35».</p>
     </div>
   {{end}}
 {{end}}

@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>СтройПоиск · где купить стройматериалы в Якутске</title>
   <meta name="description" content="Единый поиск по каталогам строительных магазинов Якутска: цены, наличие, ссылки на магазины.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/htmx.min.js" defer></script>
   <!-- Yandex.Metrika counter -->
@@ -23,8 +26,16 @@
 </head>
 <body>
 <header class="site-header">
-  <a class="brand" href="/">Строй<span>Поиск</span> <em>Якутск</em></a>
-  <nav><a href="/stores">Магазины</a></nav>
+  <div class="site-header__inner">
+    <a class="brand" href="/">
+      <span class="brand__mark" aria-hidden="true">С</span>
+      <span class="brand__text">Строй<span>Поиск</span></span>
+      <span class="brand__city">Якутск</span>
+    </a>
+    <nav class="nav">
+      <a href="/stores">Магазины</a>
+    </nav>
+  </div>
 </header>
 
 <main>
@@ -32,7 +43,9 @@
 </main>
 
 <footer class="site-footer">
-  <p>Данные обновляются раз в сутки и могут отличаться от фактических. Цены и наличие уточняйте в магазине.</p>
+  <div class="site-footer__inner">
+    <p>Данные обновляются раз в сутки и могут отличаться от фактических. Цены и наличие уточняйте в магазине.</p>
+  </div>
 </footer>
 </body>
 </html>

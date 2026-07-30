@@ -67,17 +67,10 @@ type searchView struct {
 	Query       string
 	InStockOnly bool
 	Sort        string
-	Groups      []storeGroup
+	Items       []catalog.SearchItem
 	Total       int
 	NextCursor  string
 	Stores      []catalog.Store
-}
-
-type storeGroup struct {
-	StoreName string
-	StoreSlug string
-	Approx    bool
-	Items     []catalog.SearchItem
 }
 
 func (c *webController) Index(ctx echo.Context) error {
@@ -114,7 +107,7 @@ func (c *webController) Search(ctx echo.Context) error {
 		_ = c.search.LogSearch(view.Query, len(items))
 		view.Total = len(items)
 		view.NextCursor = nextCursor
-		view.Groups = groupByStore(items)
+		view.Items = items
 	}
 
 	// htmx request -> only the results fragment; full request -> whole page.
@@ -135,21 +128,6 @@ func (c *webController) Stores(ctx echo.Context) error {
 		return err
 	}
 	return c.render(ctx, "stores", searchView{Stores: stores})
-}
-
-func groupByStore(items []catalog.SearchItem) []storeGroup {
-	index := map[string]int{}
-	var groups []storeGroup
-	for _, it := range items {
-		i, ok := index[it.StoreSlug]
-		if !ok {
-			groups = append(groups, storeGroup{StoreName: it.StoreName, StoreSlug: it.StoreSlug})
-			i = len(groups) - 1
-			index[it.StoreSlug] = i
-		}
-		groups[i].Items = append(groups[i].Items, it)
-	}
-	return groups
 }
 
 func (c *webController) render(ctx echo.Context, page string, view searchView) error {
