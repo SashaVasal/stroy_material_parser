@@ -42,6 +42,25 @@
   {{template "content" .}}
 </main>
 
+<script>
+  // Первичная аналитика кликов: при открытии товара из выдачи шлём beacon на
+  // /click (магазин, товар, ссылка, текущий запрос). Делегирование — чтобы
+  // работало и для результатов, подгруженных htmx. Не мешает открытию ссылки.
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a.item__name');
+    if (!a) return;
+    try {
+      var fd = new FormData();
+      fd.append('url', a.href);
+      fd.append('store', a.getAttribute('data-store') || '');
+      fd.append('name', a.getAttribute('data-name') || '');
+      var q = document.querySelector('input[name="q"]');
+      fd.append('q', q ? q.value : '');
+      navigator.sendBeacon('/click', fd);
+    } catch (_) { /* аналитика не должна ломать переход */ }
+  });
+</script>
+
 <footer class="site-footer">
   <div class="site-footer__inner">
     <p>Данные обновляются раз в сутки и могут отличаться от фактических. Цены и наличие уточняйте в магазине.</p>

@@ -58,6 +58,7 @@ func NewWebController(e *echo.Echo, search ports.ISearchPort) *webController {
 	e.GET("/", c.Index)
 	e.GET("/search", c.Search)
 	e.GET("/stores", c.Stores)
+	e.POST("/click", c.Click)
 	return c
 }
 
@@ -128,6 +129,19 @@ func (c *webController) Stores(ctx echo.Context) error {
 		return err
 	}
 	return c.render(ctx, "stores", searchView{Stores: stores})
+}
+
+// Click records a result-click sent by the page's beacon (navigator.sendBeacon
+// on opening a product). It only logs, never redirects, so there is no
+// open-redirect surface. Always answers 204 — analytics must never disrupt UX.
+func (c *webController) Click(ctx echo.Context) error {
+	_ = c.search.LogClick(catalog.ClickParams{
+		Query:       ctx.FormValue("q"),
+		StoreSlug:   ctx.FormValue("store"),
+		ProductName: ctx.FormValue("name"),
+		URL:         ctx.FormValue("url"),
+	})
+	return ctx.NoContent(http.StatusNoContent)
 }
 
 func (c *webController) render(ctx echo.Context, page string, view searchView) error {

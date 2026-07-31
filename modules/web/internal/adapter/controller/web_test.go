@@ -18,6 +18,7 @@ import (
 type stubPort struct {
 	items  []catalog.SearchItem
 	stores []catalog.Store
+	clicks *[]catalog.ClickParams
 }
 
 func (s stubPort) SearchProducts(catalog.SearchParams) ([]catalog.SearchItem, string, error) {
@@ -25,6 +26,12 @@ func (s stubPort) SearchProducts(catalog.SearchParams) ([]catalog.SearchItem, st
 }
 func (s stubPort) ListStores() ([]catalog.Store, error) { return s.stores, nil }
 func (s stubPort) LogSearch(string, int) error          { return nil }
+func (s stubPort) LogClick(p catalog.ClickParams) error {
+	if s.clicks != nil {
+		*s.clicks = append(*s.clicks, p)
+	}
+	return nil
+}
 
 func price(v float64) *float64 { return &v }
 
@@ -97,6 +104,31 @@ func TestPagesRender(t *testing.T) {
 		assert.Contains(t, body, "store-card")
 		assert.Contains(t, body, "Пн–Пт 9–18", "hours rendered")
 	})
+}
+
+func TestClickBeaconLogged(t *testing.T) {
+	var clicks []catalog.ClickParams
+	e := echo.New()
+	NewWebController(e, stubPort{clicks: &clicks})
+
+	form := "url=https://x/1&store=metalltorg&name=Саморез&q=саморез"
+	req := httptest.NewRequest(http.MethodPost, "/click", strings.NewReader(form))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	e.ServeHTTP(rec, req)
+
+	require.Equal(t, http.StatusNoContent, rec.Code)
+	require.Len(t, clicks, 1)
+	assert.Equal(t, "https://x/1", clicks[0].URL)
+	assert.Equal(t, "metalltorg", clicks[0].StoreSlug)
+	assert.Equal(t, "саморез", clicks[0].Query)
+	assert.Equal(t, "Саморез", clicks[0].ProductName)
+}
+
+func TestResultsHaveClickData(t *testing.T) {
+	e, _ := newTestController()
+	rec := do(t, e, "/search?q=саморез", nil)
+	assert.Contains(t, rec.Body.String(), `data-store="metalltorg"`, "result links carry click metadata")
 }
 
 func TestEmptyResults(t *testing.T) {

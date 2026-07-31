@@ -274,3 +274,15 @@ func (r *catalogRepository) InsertSearchLog(query string, results int) (err erro
 		RunWith(r.db).Exec()
 	return dbutils.HandlePostgresError(err)
 }
+
+func (r *catalogRepository) InsertClickLog(p catalog.ClickParams) (err error) {
+	id, err := uniqueid.GeneratePK("clk")
+	if err != nil {
+		return err
+	}
+	_, err = r.qb().Insert("catalog_module.click_log").
+		Columns("id", "query", "store_slug", "product_name", "url", "created_at").
+		Values(id, p.Query, p.StoreSlug, p.ProductName, p.URL, time.Now()).
+		RunWith(r.db).Exec()
+	return dbutils.HandlePostgresError(err)
+}

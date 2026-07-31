@@ -23,4 +23,5 @@ type ICatalogRepository interface {
 	// so the stores page can surface a stale/broken source to the operator.
 	MarkScrapeFailed(ctx context.Context, storeSlug string) (err error)
 	InsertSearchLog(query string, results int) (err error)
+	InsertClickLog(params catalog.ClickParams) (err error)
 }

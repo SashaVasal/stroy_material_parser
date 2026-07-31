@@ -11,4 +11,5 @@ type ISearchPort interface {
 	SearchProducts(params catalog.SearchParams) (result []catalog.SearchItem, nextCursor string, err error)
 	ListStores() (result []catalog.Store, err error)
 	LogSearch(query string, results int) (err error)
+	LogClick(params catalog.ClickParams) (err error)
 }

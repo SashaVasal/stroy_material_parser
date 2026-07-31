@@ -10,7 +10,8 @@
         {{range .Items}}
         <li class="item {{if not .InStock}}item--oos{{end}}">
           <div class="item__main">
-            <a class="item__name" href="{{.URL}}" target="_blank" rel="nofollow noopener">{{.RawName}}</a>
+            <a class="item__name" href="{{.URL}}" target="_blank" rel="nofollow noopener"
+               data-store="{{.StoreSlug}}" data-name="{{.RawName}}">{{.RawName}}</a>
             <div class="item__meta">
               <a class="item__store" href="/search?q={{$.Query}}&stores={{.StoreSlug}}">{{.StoreName}}</a>
               {{if .CategoryPath}}<span class="item__cat">{{.CategoryPath}}</span>{{end}}

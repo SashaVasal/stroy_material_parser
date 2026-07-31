@@ -77,6 +77,27 @@ func (s *CatalogService) LogSearch(query string, results int) (err error) {
 	return s.repo.InsertSearchLog(query, results)
 }
 
+// LogClick records a result-click. The endpoint is public, so fields are
+// length-capped defensively; an empty URL is a no-op (nothing to attribute).
+func (s *CatalogService) LogClick(params catalog.ClickParams) (err error) {
+	params.URL = strings.TrimSpace(params.URL)
+	if params.URL == "" {
+		return nil
+	}
+	params.Query = truncate(strings.TrimSpace(params.Query), 300)
+	params.StoreSlug = truncate(strings.TrimSpace(params.StoreSlug), 100)
+	params.ProductName = truncate(strings.TrimSpace(params.ProductName), 500)
+	params.URL = truncate(params.URL, 2000)
+	return s.repo.InsertClickLog(params)
+}
+
+func truncate(s string, max int) string {
+	if len(s) > max {
+		return s[:max]
+	}
+	return s
+}
+
 type validationErr string
 
 func (e validationErr) Error() string { return string(e) }

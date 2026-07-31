@@ -66,6 +66,15 @@ type SearchParams struct {
 	Limit       int      `json:"limit"`
 }
 
+// ClickParams describes one result-click event for analytics: which product of
+// which store a user opened, and the search query that surfaced it.
+type ClickParams struct {
+	Query       string `json:"query"`
+	StoreSlug   string `json:"storeSlug"`
+	ProductName string `json:"productName"`
+	URL         string `json:"url"`
+}
+
 // ICatalogService is the module's public API. Other modules depend on this
 // interface (through their own narrow ports), never on the implementation.
 type ICatalogService interface {
@@ -80,4 +89,6 @@ type ICatalogService interface {
 	// MarkScrapeFailed flags the store's latest scrape as failed.
 	MarkScrapeFailed(ctx context.Context, storeSlug string) (err error)
 	LogSearch(query string, results int) (err error)
+	// LogClick records that a user opened a product from the results.
+	LogClick(params ClickParams) (err error)
 }
